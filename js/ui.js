@@ -1,3 +1,5 @@
+import { STATE } from './config.js';
+
 let photos = [];
 let photoIndex = 0;
 let audioContext;
@@ -16,6 +18,7 @@ export function initUI() {
         document.getElementById('welcome').hidden = true;
         document.getElementById('scene-header').hidden = false;
         document.getElementById('scene-title').hidden = false;
+        document.getElementById('scene-modes').hidden = false;
         document.getElementById('scene-actions').hidden = false;
         startMusic();
     });
@@ -23,6 +26,15 @@ export function initUI() {
     document.getElementById('music-button').addEventListener('click', () => {
         if (musicPlaying) stopMusic();
         else startMusic();
+    });
+
+    document.getElementById('mode-tree').addEventListener('click', () => setMode('TREE'));
+    document.getElementById('mode-scatter').addEventListener('click', () => setMode('SCATTER'));
+    window.addEventListener('keydown', (event) => {
+        if (!document.body.classList.contains('gift-open') || document.querySelector('dialog[open]') ||
+            event.metaKey || event.ctrlKey || event.altKey) return;
+        if (event.key.toLowerCase() === 't') document.getElementById('mode-tree').click();
+        if (event.key.toLowerCase() === 's') document.getElementById('mode-scatter').click();
     });
 
     const memories = document.getElementById('memories-dialog');
@@ -44,8 +56,16 @@ export function initUI() {
 
 export function setReady(sceneReady = true) {
     document.getElementById('open-gift').disabled = false;
+    document.querySelectorAll('.mode-button').forEach((button) => { button.disabled = !sceneReady; });
     const note = document.getElementById('loading-note');
     note.textContent = sceneReady ? '' : '圣诞树暂时没有亮起，也可以先拆开礼物。';
+}
+
+function setMode(mode) {
+    STATE.mode = mode;
+    STATE.focusTarget = null;
+    document.getElementById('mode-tree').setAttribute('aria-pressed', String(mode === 'TREE'));
+    document.getElementById('mode-scatter').setAttribute('aria-pressed', String(mode === 'SCATTER'));
 }
 
 export function setMemories(loadedPhotos) {

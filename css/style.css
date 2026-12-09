@@ -147,7 +147,7 @@ h1 {
 }
 .icon-button:hover:not(:disabled) { background: #365145; }
 .icon-button:disabled { opacity: 0.3; }
-.icon-button img, .scene-action img { width: 19px; height: 19px; filter: invert(94%) sepia(8%) saturate(440%) hue-rotate(331deg); }
+.icon-button img, .scene-action img, .mode-button img { width: 19px; height: 19px; filter: invert(94%) sepia(8%) saturate(440%) hue-rotate(331deg); }
 
 .scene-title {
     position: fixed;
@@ -161,6 +161,39 @@ h1 {
     text-shadow: 0 2px 15px #050d0c;
 }
 .scene-title > p:last-child { margin: 6px 0 0; font-size: 16px; }
+
+.scene-modes {
+    position: fixed;
+    z-index: 2;
+    bottom: max(96px, calc(env(safe-area-inset-bottom) + 80px));
+    left: 50%;
+    display: flex;
+    padding: 3px;
+    border: 1px solid rgba(228, 211, 167, 0.42);
+    border-radius: 5px;
+    background: rgba(10, 22, 19, 0.88);
+    transform: translateX(-50%);
+}
+
+.mode-button {
+    display: inline-flex;
+    min-width: 80px;
+    min-height: 38px;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: #dfdfd1;
+    cursor: pointer;
+    font-size: 14px;
+}
+.mode-button img { width: 16px; height: 16px; }
+.mode-button:hover:not(:disabled) { background: #304b3f; }
+.mode-button[aria-pressed="true"] { background: #49634e; color: #fff; }
+.mode-button:disabled { opacity: 0.4; cursor: default; }
 
 .scene-actions {
     position: fixed;
@@ -241,6 +274,7 @@ h1 {
     .welcome-footer { right: 12px; bottom: max(22px, env(safe-area-inset-bottom)); left: 12px; text-align: center; }
     .scene-header { top: max(20px, env(safe-area-inset-top)); left: 20px; right: 20px; }
     .scene-title { top: max(85px, calc(env(safe-area-inset-top) + 65px)); }
+    .scene-modes { bottom: max(88px, calc(env(safe-area-inset-bottom) + 75px)); }
     .scene-actions { bottom: max(25px, calc(env(safe-area-inset-bottom) + 12px)); width: calc(100% - 32px); max-width: 390px; }
     .scene-action { flex: 1; min-width: 0; padding: 0 10px; }
     .gift-dialog { padding: 22px; }
