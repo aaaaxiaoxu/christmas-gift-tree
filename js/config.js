@@ -5,8 +5,8 @@
 
 export const CONFIG = {
     colors: {
-        bg: 0x050d1a,            // 深邃午夜蓝
-        fog: 0x050d1a,
+        bg: 0x081512,
+        fog: 0x081512,
         champagneGold: 0xffd966,
         deepGreen: 0x03180a,
         accentRed: 0x990000,
@@ -52,19 +52,6 @@ export const CONFIG = {
          */
         manifest: './images/manifest.json',
 
-        // 没有任何本地照片时的兜底示例图（来自 Unsplash）
-        fallbackImages: [
-            'https://images.unsplash.com/photo-1543589077-47d81606c1bf?q=80&w=600',
-            'https://images.unsplash.com/photo-1576919228236-a097c32a5cd4?q=80&w=600',
-            'https://images.unsplash.com/photo-1512389142860-9c449e58a543?q=80&w=600',
-        ],
-    },
-
-    gestures: {
-        fistExtensionRatio: 1.5,   // 低于此值判定为握拳
-        openExtensionRatio: 1.7,   // 高于此值判定为张开
-        pinchRatio: 0.35,          // 低于此值判定为捏合
-        minHandSize: 0.02,         // 手太小（太远）时忽略，避免抖动
     },
 };
 
@@ -72,7 +59,6 @@ export const CONFIG = {
 export const STATE = {
     mode: 'TREE',                  // TREE | SCATTER | FOCUS
     focusTarget: null,
-    hand: { detected: false, x: 0, y: 0 },
     rotation: { x: 0, y: 0 },
     userControllingCamera: false,  // 鼠标拖拽期间暂停自转
 };

@@ -1,129 +1,142 @@
-/**
- * 界面：加载遮罩、上传按钮、首次引导、保存图片、快捷键、状态条。
- */
-import { STATE } from './config.js';
-import { handleImageUpload } from './photos.js';
-import { saveImage } from './capture.js';
-import { isDemoMode } from './demo.js';
+let photos = [];
+let photoIndex = 0;
+let audioContext;
+let masterGain;
+let musicTimer;
+let musicPlaying = false;
+let musicStarting = false;
+let nextNoteTime = 0;
+let noteIndex = 0;
 
-const SEEN_KEY = 'grand-luxury-tree:onboarded';
-
-let statusEl = null;
-let debugEl = null;
-let onboardingEl = null;
+const melody = [392, 494, 587, 494, 440, 523, 659, 523, 392, 494, 587, 784, 659, 587, 494, 440];
 
 export function initUI() {
-    statusEl = document.getElementById('status-info');
-    debugEl = document.getElementById('debug-info');
-    onboardingEl = document.getElementById('onboarding');
+    document.getElementById('open-gift').addEventListener('click', () => {
+        document.body.classList.add('gift-open');
+        document.getElementById('welcome').hidden = true;
+        document.getElementById('scene-header').hidden = false;
+        document.getElementById('scene-title').hidden = false;
+        document.getElementById('scene-actions').hidden = false;
+        startMusic();
+    });
 
-    document.getElementById('file-input').addEventListener('change', handleImageUpload);
-    document.getElementById('folder-input').addEventListener('change', handleImageUpload);
-    document.getElementById('save-btn').addEventListener('click', onSave);
-    document.getElementById('help-btn').addEventListener('click', () => toggleOnboarding(true));
-    document.getElementById('onboarding-close').addEventListener('click', () => toggleOnboarding(false));
+    document.getElementById('music-button').addEventListener('click', () => {
+        if (musicPlaying) stopMusic();
+        else startMusic();
+    });
 
-    window.addEventListener('keydown', onKeyDown);
-
-    if (!isDemoMode() && !hasSeenOnboarding()) toggleOnboarding(true);
-}
-
-/* ---------- 首次引导 ---------- */
-
-function hasSeenOnboarding() {
-    // 隐私模式下 localStorage 会直接抛异常，读不到就当没看过，无伤大雅
-    try {
-        return localStorage.getItem(SEEN_KEY) === '1';
-    } catch {
-        return false;
+    const memories = document.getElementById('memories-dialog');
+    const letter = document.getElementById('letter-dialog');
+    document.getElementById('memories-open').addEventListener('click', () => {
+        updateMemory();
+        memories.showModal();
+    });
+    document.getElementById('letter-open').addEventListener('click', () => letter.showModal());
+    for (const dialog of [memories, letter]) {
+        dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog) dialog.close();
+        });
     }
+    document.getElementById('memory-previous').addEventListener('click', () => showMemory(-1));
+    document.getElementById('memory-next').addEventListener('click', () => showMemory(1));
 }
 
-function toggleOnboarding(show) {
-    if (!onboardingEl) return;
-    onboardingEl.hidden = !show;
-
-    if (show) return;
-    try {
-        localStorage.setItem(SEEN_KEY, '1');
-    } catch {
-        // 存不下就算了，下次再弹一遍也不是什么大问题
-    }
+export function setReady(sceneReady = true) {
+    document.getElementById('open-gift').disabled = false;
+    const note = document.getElementById('loading-note');
+    note.textContent = sceneReady ? '' : '圣诞树暂时没有亮起，也可以先拆开礼物。';
 }
 
-/* ---------- 保存图片 ---------- */
-
-async function onSave(e) {
-    const btn = e.currentTarget;
-    const label = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = 'Saving…';
-
-    try {
-        const ok = await saveImage();
-        btn.textContent = ok ? 'Saved' : 'Failed';
-    } catch (err) {
-        console.error('[tree] 保存图片失败', err);
-        btn.textContent = 'Failed';
-    }
-
-    setTimeout(() => {
-        btn.textContent = label;
-        btn.disabled = false;
-    }, 1600);
+export function setMemories(loadedPhotos) {
+    photos = loadedPhotos;
+    photoIndex = 0;
+    updateMemory();
 }
 
-/* ---------- 快捷键 ---------- */
+function showMemory(offset) {
+    if (!photos.length) return;
+    photoIndex = (photoIndex + offset + photos.length) % photos.length;
+    updateMemory();
+}
 
-function onKeyDown(e) {
-    // 在输入框里打字时不触发快捷键
-    if (e.target instanceof HTMLInputElement) return;
-    // 放过一切组合键：Cmd/Ctrl+S 是「保存网页」，不该把树炸开；
-    // Cmd+H 是 macOS 的隐藏窗口，Ctrl+D 是加书签，都不该被我们截胡。
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    // 演示模式接管了形态切换，按键掺和进来只会打架
-    if (isDemoMode()) return;
-
-    if (e.key === 'Escape') {
-        toggleOnboarding(false);
+function updateMemory() {
+    const image = document.getElementById('memory-image');
+    const empty = document.getElementById('memory-empty');
+    const previous = document.getElementById('memory-previous');
+    const next = document.getElementById('memory-next');
+    const caption = document.getElementById('memory-caption');
+    image.hidden = !photos.length;
+    empty.hidden = !!photos.length;
+    previous.disabled = next.disabled = photos.length < 2;
+    if (!photos.length) {
+        image.removeAttribute('src');
+        caption.textContent = '留给我们的时光';
         return;
     }
+    const photo = photos[photoIndex];
+    image.src = photo.src;
+    image.alt = photo.caption || `我们的回忆，第 ${photoIndex + 1} 张`;
+    caption.textContent = photo.caption || `${photoIndex + 1} / ${photos.length}`;
+}
 
-    switch (e.key.toLowerCase()) {
-        case 'h':
-            // 隐藏全部 UI，方便截图 / 录屏当壁纸
-            document.body.classList.toggle('ui-hidden-all');
-            break;
-        case 'd':
-            // 手势调试数值默认藏起来，需要调阈值时按 D 打开
-            document.body.classList.toggle('debug-visible');
-            break;
-        case 't':
-            STATE.mode = 'TREE';
-            STATE.focusTarget = null;
-            break;
-        case 's':
-            STATE.mode = 'SCATTER';
-            STATE.focusTarget = null;
-            break;
+async function startMusic() {
+    if (musicPlaying || musicStarting) return;
+    musicStarting = true;
+    try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) throw new Error('Web Audio unavailable');
+        if (!audioContext) {
+            audioContext = new AudioContextClass();
+            masterGain = audioContext.createGain();
+            masterGain.gain.value = 0.055;
+            masterGain.connect(audioContext.destination);
+        }
+        await audioContext.resume();
+        musicPlaying = true;
+        nextNoteTime = audioContext.currentTime + 0.05;
+        scheduleMusic();
+        musicTimer = window.setInterval(scheduleMusic, 250);
+        updateMusicButton();
+    } catch (error) {
+        console.info('[tree] 音乐暂不可用:', error);
+        musicPlaying = false;
+        updateMusicButton();
+    } finally {
+        musicStarting = false;
     }
 }
 
-/* ---------- 状态显示 ---------- */
-
-/** 面向用户的一行提示。 */
-export function setStatus(text) {
-    if (statusEl) statusEl.textContent = text;
+function scheduleMusic() {
+    while (nextNoteTime < audioContext.currentTime + 0.8) {
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.value = melody[noteIndex % melody.length];
+        gain.gain.setValueAtTime(0.0001, nextNoteTime);
+        gain.gain.exponentialRampToValueAtTime(0.8, nextNoteTime + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, nextNoteTime + 1.8);
+        oscillator.connect(gain);
+        gain.connect(masterGain);
+        oscillator.start(nextNoteTime);
+        oscillator.stop(nextNoteTime + 1.9);
+        nextNoteTime += 0.82;
+        noteIndex++;
+    }
 }
 
-/** 手势原始数值，只有按过 D 才可见。 */
-export function setDebug(text) {
-    if (debugEl) debugEl.textContent = text;
+function stopMusic() {
+    window.clearInterval(musicTimer);
+    musicPlaying = false;
+    audioContext?.suspend();
+    updateMusicButton();
 }
 
-export function hideLoader() {
-    const loader = document.getElementById('loader');
-    if (!loader) return;
-    loader.style.opacity = '0';
-    setTimeout(() => loader.remove(), 800);
+function updateMusicButton() {
+    const button = document.getElementById('music-button');
+    const label = musicPlaying ? '暂停音乐' : '播放音乐';
+    button.setAttribute('aria-label', label);
+    button.setAttribute('aria-pressed', String(musicPlaying));
+    button.title = label;
+    document.getElementById('music-icon').src = `./vendor/lucide/icons/${musicPlaying ? 'volume-2' : 'volume-x'}.svg`;
 }

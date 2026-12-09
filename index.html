@@ -1,106 +1,103 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Grand Luxury Tree · 手势控制 3D 圣诞树</title>
-    <meta name="description" content="用手势和照片点亮的 3D 粒子圣诞树，基于 Three.js 与 MediaPipe。">
-    <meta name="theme-color" content="#050d1a">
-
-    <!-- 分享到社交平台时的预览卡片 -->
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="Grand Luxury Tree · 手势控制 3D 圣诞树">
-    <meta property="og:description" content="挥挥手就能让这棵粒子圣诞树炸裂成星云，还能把你的照片挂上去。Three.js + MediaPipe，纯前端。">
-    <meta property="og:url" content="https://timo8848.github.io/gesture-Christmas_tree-3d_with_photo/">
-    <meta property="og:image" content="https://timo8848.github.io/gesture-Christmas_tree-3d_with_photo/assets/og-image.png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta name="twitter:card" content="summary_large_image">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap">
-    <link rel="stylesheet" href="css/style.css">
-
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#081315">
+    <meta name="description" content="一棵为你亮起的圣诞树。">
+    <title>送给你的圣诞树</title>
+    <link rel="stylesheet" href="./css/style.css">
     <script type="importmap">
     {
         "imports": {
-            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-            "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/+esm"
+            "three": "./vendor/three/build/three.module.js",
+            "three/addons/": "./vendor/three/examples/jsm/"
         }
     }
     </script>
 </head>
 <body>
+    <div id="canvas-container" aria-hidden="true"></div>
 
-    <div id="loader">
-        <div class="spinner"></div>
-        <div class="loader-text">Loading Memories</div>
-    </div>
-
-    <div id="canvas-container"></div>
-
-    <div id="ui-layer">
-        <h1>Merry Christmas</h1>
-
-        <div class="controls-wrapper">
-            <div class="btn-group">
-                <label class="upload-btn">
-                    Select Folder
-                    <input type="file" id="folder-input" webkitdirectory directory multiple>
-                </label>
-
-                <label class="upload-btn">
-                    Select Files
-                    <input type="file" id="file-input" multiple accept="image/*">
-                </label>
-            </div>
-            <div class="btn-group">
-                <button class="upload-btn" id="save-btn" type="button">Save Image</button>
-                <button class="upload-btn" id="help-btn" type="button">Controls</button>
-            </div>
-            <p class="hint-text">
-                拖拽旋转 · 滚轮缩放<br>
-                H 隐藏界面 · T 聚成树 · S 散开 · D 调试
-            </p>
+    <header class="scene-header" id="scene-header" hidden>
+        <div class="scene-brand">
+            <span class="brand-star" aria-hidden="true">✦</span>
+            <span>FOR YOU, ALWAYS</span>
         </div>
-    </div>
+        <button class="icon-button music-button" id="music-button" type="button" aria-label="播放音乐" aria-pressed="false" title="播放音乐">
+            <img id="music-icon" src="./vendor/lucide/icons/volume-x.svg" alt="">
+        </button>
+    </header>
 
-    <!-- 首次进入的引导：不讲清楚要做什么手势，用户开了摄像头也只会发愣 -->
-    <div id="onboarding" hidden>
-        <div class="onboarding-card">
-            <h2>用手势控制这棵树</h2>
-            <ul class="gesture-list">
-                <li>
-                    <span class="gesture-emoji">✊</span>
-                    <strong>握拳</strong>
-                    <span>粒子聚合成圣诞树</span>
-                </li>
-                <li>
-                    <span class="gesture-emoji">🖐️</span>
-                    <strong>张开手掌</strong>
-                    <span>炸裂成星云，左右移动手掌转动视角</span>
-                </li>
-                <li>
-                    <span class="gesture-emoji">🤏</span>
-                    <strong>捏合手指</strong>
-                    <span>随机抓一张照片放大到眼前</span>
-                </li>
-            </ul>
-            <p class="onboarding-note">
-                没有摄像头也能玩：拖拽旋转、滚轮缩放，<kbd>T</kbd> / <kbd>S</kbd> 切换形态。
-            </p>
-            <button class="upload-btn onboarding-start" id="onboarding-close" type="button">开始</button>
+    <main class="welcome" id="welcome">
+        <div class="welcome-copy">
+            <p class="eyebrow"><span aria-hidden="true">✦</span> A LITTLE CHRISTMAS FOR YOU</p>
+            <h1>送给你的<br>圣诞树<span class="heading-dot">.</span></h1>
+            <p class="welcome-note">把冬天的温柔和闪闪发亮的心意，<br>都留给特别的你。</p>
+            <button class="open-button" id="open-gift" type="button" disabled>拆开礼物</button>
+            <p class="loading-note" id="loading-note" role="status">正在点亮这棵树…</p>
         </div>
+        <p class="welcome-footer">MADE WITH LOVE <span aria-hidden="true">✦</span> MERRY CHRISTMAS</p>
+    </main>
+
+    <div class="scene-title" id="scene-title" hidden>
+        <p class="eyebrow">MERRY CHRISTMAS</p>
+        <p>这一刻，送给你</p>
     </div>
 
-    <div id="webcam-wrapper">
-        <video id="webcam" autoplay playsinline muted></video>
-        <div id="debug-info">—</div>
-        <div id="status-info">Initializing…</div>
-    </div>
+    <nav class="scene-actions" id="scene-actions" aria-label="礼物内容" hidden>
+        <button class="scene-action" id="memories-open" type="button">
+            <img src="./vendor/lucide/icons/images.svg" alt=""><span>我们的回忆</span>
+        </button>
+        <button class="scene-action scene-action-primary" id="letter-open" type="button">
+            <img src="./vendor/lucide/icons/mail.svg" alt=""><span>给你的一封信</span>
+        </button>
+    </nav>
 
-    <script type="module" src="js/main.js"></script>
+    <dialog class="gift-dialog" id="memories-dialog" aria-labelledby="memories-title">
+        <div class="dialog-heading">
+            <p class="eyebrow">OUR LITTLE MOMENTS</p>
+            <button class="icon-button close-button" data-close type="button" aria-label="关闭回忆" title="关闭">
+                <img src="./vendor/lucide/icons/x.svg" alt="">
+            </button>
+        </div>
+        <h2 id="memories-title">我们的回忆</h2>
+        <div class="memory-stage">
+            <img id="memory-image" alt="我们的合照" hidden>
+            <div class="memory-empty" id="memory-empty">
+                <span aria-hidden="true">✦</span>
+                <p>我们的故事，慢慢收藏。</p>
+                <small>留一个位置，给下一张合照。</small>
+            </div>
+        </div>
+        <div class="memory-controls">
+            <button class="icon-button" id="memory-previous" type="button" aria-label="上一张照片" title="上一张" disabled>
+                <img src="./vendor/lucide/icons/chevron-left.svg" alt="">
+            </button>
+            <p id="memory-caption" aria-live="polite">留给我们的时光</p>
+            <button class="icon-button" id="memory-next" type="button" aria-label="下一张照片" title="下一张" disabled>
+                <img src="./vendor/lucide/icons/chevron-right.svg" alt="">
+            </button>
+        </div>
+    </dialog>
+
+    <dialog class="gift-dialog letter-dialog" id="letter-dialog" aria-labelledby="letter-title">
+        <div class="dialog-heading">
+            <p class="eyebrow">A NOTE FOR YOU</p>
+            <button class="icon-button close-button" data-close type="button" aria-label="关闭信件" title="关闭">
+                <img src="./vendor/lucide/icons/x.svg" alt="">
+            </button>
+        </div>
+        <h2 id="letter-title">想对你说</h2>
+        <div class="letter-body">
+            <p>亲爱的你：</p>
+            <p>愿这个冬天，所有微小的快乐都刚好落在你身边。</p>
+            <p>愿我们一起走过的日子，像这棵树上的灯一样，温暖、明亮，值得珍藏。</p>
+            <p>圣诞快乐。<br>很高兴，这个冬天有你。</p>
+        </div>
+        <p class="letter-signature">With love <span aria-hidden="true">✦</span></p>
+    </dialog>
+
+    <script type="module" src="./js/main.js"></script>
 </body>
 </html>
