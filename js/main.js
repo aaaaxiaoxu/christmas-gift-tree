@@ -4,7 +4,7 @@ import { createTree, createDust, updateStar } from './tree.js';
 import { createSnow, updateSnow } from './snow.js';
 import { initPhotos, loadInitialPhotos } from './photos.js';
 import { updateParticles } from './particle.js';
-import { initUI, setMemories, setReady } from './ui.js';
+import { initUI, setMemories, setReady } from './ui.js?v=modes-1';
 
 const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 
